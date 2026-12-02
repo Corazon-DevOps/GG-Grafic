@@ -1,12 +1,14 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import {ArrowUpRight,Printer,ShoppingBag,Wallet,Layers,Sparkles,Monitor,Wifi,Receipt,ChevronLeft,ChevronRight,Activity} from 'lucide-react';
 import {load} from './engine';
 import {money,dayKey,type Sale,type Method} from './pos-model';
 export default function PremiumDashboard({go}:{go:(id:string)=>void}){
+ const [now,setNow]=useState<Date|null>(null);
+ useEffect(()=>{setNow(new Date());const timer=window.setInterval(()=>setNow(new Date()),60000);return()=>window.clearInterval(timer)},[]);
  const sales=load<Sale[]>('gg-pos-sales-v1',[]);
- const today=sales.filter(s=>dayKey(new Date(s.date))===dayKey(new Date()));
+ const today=now?sales.filter(s=>dayKey(new Date(s.date))===dayKey(now)):[];
  const total=today.reduce((a,s)=>a+s.total,0),items=today.reduce((a,s)=>a+s.lines.reduce((n,l)=>n+l.qty,0),0);
- const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return {label:d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''),v:sales.filter(s=>dayKey(new Date(s.date))===dayKey(d)).reduce((a,s)=>a+s.total,0)}});
+ const days=Array.from({length:7},(_,i)=>{const d=now?new Date(now):null;if(d)d.setDate(d.getDate()-6+i);return {label:d?d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.',''):'—',v:d?sales.filter(s=>dayKey(new Date(s.date))===dayKey(d)).reduce((a,s)=>a+s.total,0):0}});
  const max=Math.max(1,...days.map(d=>d.v));const week=days.reduce((a,d)=>a+d.v,0);
  const methods=(['Pix','Dinheiro','Débito','Crédito'] as Method[]).map((m,i)=>({m,v:today.filter(s=>s.method===m).reduce((a,s)=>a+s.total,0),opacity:[1,.72,.48,.28][i]}));
  let offset=0;
