@@ -1,6 +1,7 @@
-import {LayoutDashboard, Sparkles, MonitorCog, Cpu, Wifi, Printer, Palette, Wallet, Users, ClipboardList, Workflow, History, Settings, HardDrive, ShieldCheck, Zap, FileImage, ScanLine} from 'lucide-react';
+import {ShoppingCart, LayoutDashboard, Sparkles, MonitorCog, Cpu, Wifi, Printer, Palette, Wallet, Users, ClipboardList, Workflow, History, Settings, HardDrive, ShieldCheck, Zap, FileImage, ScanLine} from 'lucide-react';
 export const modules = [
  {id:'inicio',title:'Visão geral',group:'Workspace',icon:LayoutDashboard,desc:'Central de operações'},
+ {id:'pdv',title:'PDV · Caixa',group:'Workspace',icon:ShoppingCart,desc:'Vendas de balcão e serviços gráficos'},
  {id:'ia',title:'Assistente IA',group:'Workspace',icon:Sparkles,desc:'Claude e DeepSeek',tools:['Configuração de provedores','Diagnóstico assistido','Consumo de tokens']},
  {id:'pc',title:'Manutenção do PC',group:'Tecnologia',icon:MonitorCog,desc:'Limpeza e saúde do Windows',tools:['Diagnóstico completo','Limpeza básica','Limpeza profunda','Liberar espaço','Reparar arquivos do sistema']},
  {id:'hardware',title:'Hardware e desempenho',group:'Tecnologia',icon:Cpu,desc:'Monitoramento de recursos',tools:['Processos ativos','Uso de CPU e memória','Otimizar inicialização']},
