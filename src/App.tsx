@@ -1,5 +1,4 @@
 import PremiumDashboard from './PremiumDashboard';
-import './premium.css';
 import POS from './POS';
 import {useEffect,useState} from 'react';
 import {ArrowUpRight,ArrowRight,Menu,X,Sun,Moon,Search,Monitor,Printer,Wifi,Cpu,Sparkles,ChevronRight,ChevronLeft,Plug,PanelLeftClose,ShieldCheck,Activity,Command,Clock,Layers,CheckCircle2} from 'lucide-react';
