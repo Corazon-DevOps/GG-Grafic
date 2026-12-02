@@ -1,7 +1,8 @@
 import {useEffect,useState,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {Check,ShoppingCart,Printer,FileText,Globe,Palette,Plus,Minus,Trash2,Search,ChevronLeft,ChevronRight,Wallet,Receipt,CheckCircle2,Package,TrendingUp,Settings2} from 'lucide-react';
-import {products,money,cents,totalOf,dayKey,type Product,type Line,type Method,type Sale} from './pos-model';
+import {products,money,cents,totalOf,dayKey} from './pos-model';
+import type {Product,Line,Method,Sale} from './pos-model';
 import {load} from './engine';
 import './pos.css';
 const catalogKey='gg-pos-products-v1',salesKey='gg-pos-sales-v1';
