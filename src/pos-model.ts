@@ -1,0 +1,11 @@
+export type Product={id:string,name:string,category:string,price:number,unit:string,active:boolean};
+export type Line={id:string,name:string,price:number,qty:number};
+export type Method='Dinheiro'|'Pix'|'Débito'|'Crédito';
+export type Sale={id:string,date:string,lines:Line[],total:number,method:Method,received:number,change:number};
+export const money=(c:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(c/100);
+export const cents=(s:string):number|null=>{const v=s.trim().replace(',','.');if(!/^\d{1,6}(\.\d{1,2})?$/.test(v))return null;return Math.round(Number(v)*100)};
+export const totalOf=(lines:Line[])=>lines.reduce((sum,l)=>sum+l.price*l.qty,0);
+export const dayKey=(d:Date)=>[d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
+export const products:Product[]=[
+['Impressão A4 P&B','Impressões',100,'página'],['Impressão A4 colorida','Impressões',250,'página'],['Cópia P&B','Impressões',75,'página'],['Cópia colorida','Impressões',200,'página'],['Impressão fotográfica 10×15','Impressões',500,'foto'],['Impressão em papel adesivo','Impressões',500,'folha'],['Digitalização','Documentos',200,'página'],['Plastificação A4','Documentos',800,'unidade'],['Plastificação de documento','Documentos',500,'unidade'],['Encadernação','Documentos',1000,'unidade'],['Digitação de documento','Documentos',1000,'serviço'],['Elaboração de currículo','Documentos',1500,'serviço'],['Segunda via de boleto','Serviços digitais',500,'serviço'],['Consulta e pesquisa na internet','Serviços digitais',500,'serviço'],['Cadastro em site ou aplicativo','Serviços digitais',1000,'serviço'],['Auxílio na abertura de conta bancária','Serviços digitais',1500,'serviço'],['Emissão de certidão ou comprovante','Serviços digitais',700,'serviço'],['Agendamento pela internet','Serviços digitais',700,'serviço'],['Envio de documento por e-mail','Serviços digitais',300,'serviço'],['Cartão de visita','Personalizados',100,'unidade'],['Panfleto','Personalizados',100,'unidade'],['Etiqueta personalizada','Personalizados',150,'unidade'],['Criação de arte simples','Personalizados',2500,'serviço'],['Foto 3×4 (kit)','Personalizados',1200,'kit']
+].map(([name,category,price,unit],i)=>({id:'p'+i,name:String(name),category:String(category),price:Number(price),unit:String(unit),active:true}));
