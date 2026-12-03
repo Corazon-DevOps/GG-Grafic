@@ -1,4 +1,4 @@
-# GG-Grafic Windows Agent 2.8.0 - Windows PowerShell 5.1+
+# GG-Grafic Windows Agent 2.9.2 - Windows PowerShell 5.1+
 # Run as the current Windows user, not as administrator.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -50,6 +50,105 @@ function Get-TempCandidates {
   # Only direct, ordinary files older than seven days; never descend into subfolders.
   return @(Get-ChildItem -LiteralPath $root.FullName -File -Force -ErrorAction Stop | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-7) -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and -not ($_.Attributes -band [IO.FileAttributes]::System) })
 }
+
+# Local catalog: unprivileged actions only. The caller sends identifiers, never scripts.
+$repairCatalog = @{
+  'printer-diagnosis' = @('powershell.exe -NoProfile -Command "$ErrorActionPreference=''Stop''; Get-CimInstance Win32_Printer | Format-Table Name,DriverName,PortName,WorkOffline -AutoSize; Get-Service Spooler"')
+  'printer-settings' = @('start "" ms-settings:printers')
+  'network-diagnosis' = @('ipconfig /all','powershell.exe -NoProfile -Command "Get-NetAdapter | Format-Table Name,Status,LinkSpeed; Get-DnsClientServerAddress -AddressFamily IPv4"')
+  'windows-diagnosis' = @('powershell.exe -NoProfile -Command "$ErrorActionPreference=''Stop''; Get-CimInstance Win32_OperatingSystem | Select-Object Caption,FreePhysicalMemory,TotalVisibleMemorySize; Get-CimInstance Win32_Processor | Select-Object Name,LoadPercentage; Get-CimInstance Win32_LogicalDisk -Filter ''DriveType=3'' | Format-Table DeviceID,Size,FreeSpace"')
+  'disk-cleanup' = @('start "" cleanmgr.exe')
+  'print-queue' = @('powershell.exe -NoProfile -Command "$ErrorActionPreference=''Stop''; Get-CimInstance Win32_PrintJob | Format-Table Name,JobId,JobStatus,TotalPages,PagesPrinted; Get-Service Spooler"')
+  'wifi-status' = @('netsh wlan show interfaces')
+  'disk-health' = @('powershell.exe -NoProfile -Command "$ErrorActionPreference=''Stop''; Get-PhysicalDisk | Format-Table FriendlyName,HealthStatus,OperationalStatus,Size"')
+  'windows-updates' = @('start "" ms-settings:windowsupdate')
+  'network-settings' = @('start "" ms-settings:network-status')
+  'startup-settings' = @('start "" ms-settings:startupapps')
+}
+function Open-Repair([string]$plan) {
+  if ($plan -cnotmatch '^[a-z-]+(\+[a-z-]+){0,2}($response,$status,$payload) {
+  $response.StatusCode = $status
+  $response.ContentType = 'application/json; charset=utf-8'
+  $response.Headers['Cache-Control'] = 'no-store'
+  $response.Headers['X-Content-Type-Options'] = 'nosniff'
+  $buf = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $payload -Depth 8 -Compress))
+  $response.ContentLength64 = $buf.Length
+  $response.OutputStream.Write($buf,0,$buf.Length)
+}
+try {
+ while ($listener.IsListening) {
+  $ctx = $listener.GetContext()
+  $req = $ctx.Request
+  $res = $ctx.Response
+  try {
+   $origin = $req.Headers['Origin']
+   if ($req.UserHostName -ne '127.0.0.1:17828' -or !$origin -or $allowedOrigins -cnotcontains $origin) {
+    Send-Json $res 403 @{error='Origem nao autorizada.'}; continue
+   }
+   $res.Headers['Access-Control-Allow-Origin'] = $origin
+   $res.Headers['Vary'] = 'Origin'
+   $res.Headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type'
+   $res.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+   $res.Headers['Access-Control-Allow-Private-Network'] = 'true'
+   if ($req.HttpMethod -eq 'OPTIONS') { $res.StatusCode=204; continue }
+   if ($req.Headers['Authorization'] -cne ('Bearer '+$token)) { Send-Json $res 401 @{error='Pareamento necessario.'}; continue }
+   $path = $req.Url.AbsolutePath
+   if ($req.HttpMethod -eq 'GET') {
+    switch ($path) {
+     '/health' { Send-Json $res 200 @{version='2.9.2';repairOpen=$true;computer=$env:COMPUTERNAME} }
+     '/machine' { Send-Json $res 200 (Get-Machine) }
+     '/printers' { Send-Json $res 200 (Get-PrinterInfo) }
+     '/network' { Send-Json $res 200 (Get-NetworkInfo) }
+     '/processes' { Send-Json $res 200 @{processes=@(Get-Process | Sort-Object WorkingSet64 -Descending | Select-Object -First 15 ProcessName,Id,CPU,WorkingSet64)} }
+     '/temp-preview' { $files=@(Get-TempCandidates); Send-Json $res 200 @{count=$files.Count;bytes=[long](($files|Measure-Object Length -Sum).Sum)} }
+     default { Send-Json $res 404 @{error='Operacao indisponivel.'} }
+    }
+   } elseif ($req.HttpMethod -eq 'POST' -and $path.StartsWith('/repair-open/') -and !$req.HasEntityBody) {
+    $opened=Open-Repair ($path.Substring('/repair-open/'.Length))
+    if (!$opened) { Send-Json $res 409 @{error='Abertura cancelada.'}; continue }
+    Send-Json $res 200 @{opened=$true}
+   } elseif ($req.HttpMethod -eq 'POST' -and $path -eq '/temp-clean' -and !$req.HasEntityBody) {
+    $files=@(Get-TempCandidates)
+    $confirm=[Windows.Forms.MessageBox]::Show("Excluir $($files.Count) arquivos temporarios do usuario, com mais de 7 dias? Pastas e arquivos em uso serao preservados quando bloqueados.",'GG-Grafic - Confirmar limpeza',[Windows.Forms.MessageBoxButtons]::YesNo,[Windows.Forms.MessageBoxIcon]::Warning)
+    if ($confirm -ne [Windows.Forms.DialogResult]::Yes) { Send-Json $res 409 @{error='Limpeza cancelada.'}; continue }
+    $removed=0;$skipped=0;$bytes=0
+    foreach($file in $files) {
+     try {
+      $fresh=Get-Item -LiteralPath $file.FullName -Force
+      if ($fresh.PSIsContainer -or ($fresh.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ($fresh.Attributes -band [IO.FileAttributes]::System) -or $fresh.LastWriteTime -ge (Get-Date).AddDays(-7)) { $skipped++; continue }
+      $length=$fresh.Length
+      Remove-Item -LiteralPath $fresh.FullName -ErrorAction Stop
+      $removed++;$bytes+=$length
+     } catch { $skipped++ }
+    }
+    Send-Json $res 200 @{removed=$removed;skipped=$skipped;bytes=$bytes}
+   } else { Send-Json $res 405 @{error='Operacao nao permitida.'} }
+  } catch {
+   try { Send-Json $res 500 @{error='Nao foi possivel concluir a operacao local.'} } catch {}
+  } finally { $res.Close() }
+ }
+} finally { $listener.Stop(); $listener.Close() }
+) { throw 'Plano invalido.' }
+  $ids = @($plan -split '\+')
+  if (@($ids | Select-Object -Unique).Count -ne $ids.Count) { throw 'Plano repetido.' }
+  foreach ($id in $ids) { if (!$repairCatalog.ContainsKey($id)) { throw 'Rotina nao permitida.' } }
+  $confirm=[Windows.Forms.MessageBox]::Show("Abrir no CMD as rotinas: $($ids -join ', ')? A janela mostrara os comandos e pedira confirmacao.",'GG-Grafic - Confirmar abertura',[Windows.Forms.MessageBoxButtons]::YesNo,[Windows.Forms.MessageBoxIcon]::Question)
+  if ($confirm -ne [Windows.Forms.DialogResult]::Yes) { return $false }
+  $dir = Join-Path $base 'repairs'
+  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  $item=Get-Item -LiteralPath $dir -Force
+  if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Diretorio invalido.' }
+  $file=Join-Path $dir ('GG-'+[Guid]::NewGuid().ToString('N')+'.bat')
+  $commands=@()
+  foreach ($id in $ids) { $commands+=@($repairCatalog[$id]) }
+  $script=@('@echo off','setlocal EnableExtensions DisableDelayedExpansion','title GG-Grafic - Central de Manutencao','color 0B','echo ==========================================','echo   GG-GRAFIC - CENTRAL DE MANUTENCAO','echo ==========================================',('echo Rotina: '+($ids -join '+')),'choice /C SN /N /M "Continuar? [S/N] "','if errorlevel 3 goto failed','if errorlevel 2 goto cancelled','if not errorlevel 1 goto cancelled')
+  for($i=0;$i -lt $commands.Count;$i++){ $script+=@('echo.',("echo [$($i+1)/$($commands.Count)] Executando etapa..."),$commands[$i],'if errorlevel 1 goto failed') }
+  $script+=@('echo Rotina executada. Confira os resultados acima.','pause','exit /b 0',':failed','echo Falha detectada. Nenhum sucesso foi confirmado.','pause','exit /b 1',':cancelled','echo Operacao cancelada.','pause','exit /b 0')
+  [IO.File]::WriteAllLines($file,[string[]]$script,[Text.Encoding]::ASCII)
+  Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList @('/d','/c',('""'+$file+'""')) -WorkingDirectory $dir -WindowStyle Normal
+  return $true
+}
+
 function Send-Json($response,$status,$payload) {
   $response.StatusCode = $status
   $response.ContentType = 'application/json; charset=utf-8'
@@ -79,7 +178,7 @@ try {
    $path = $req.Url.AbsolutePath
    if ($req.HttpMethod -eq 'GET') {
     switch ($path) {
-     '/health' { Send-Json $res 200 @{version='2.8.0';computer=$env:COMPUTERNAME} }
+     '/health' { Send-Json $res 200 @{version='2.9.2';repairOpen=$true;computer=$env:COMPUTERNAME} }
      '/machine' { Send-Json $res 200 (Get-Machine) }
      '/printers' { Send-Json $res 200 (Get-PrinterInfo) }
      '/network' { Send-Json $res 200 (Get-NetworkInfo) }
