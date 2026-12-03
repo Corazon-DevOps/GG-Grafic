@@ -1,7 +1,7 @@
 export type Product={id:string,name:string,category:string,price:number,unit:string,active:boolean};
 export type Line={id:string,name:string,price:number,qty:number};
 export type Method='Dinheiro'|'Pix'|'Débito'|'Crédito';
-export type Sale={id:string,date:string,lines:Line[],total:number,method:Method,received:number,change:number};
+export type Sale={id:string,register_id?:string|null,date:string,lines:Line[],total:number,method:Method,received:number,change:number};
 export const money=(c:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(c/100);
 export const cents=(s:string):number|null=>{const v=s.trim().replace(',','.');if(!/^\d{1,6}(\.\d{1,2})?$/.test(v))return null;return Math.round(Number(v)*100)};
 export const totalOf=(lines:Line[])=>lines.reduce((sum,l)=>sum+l.price*l.qty,0);
