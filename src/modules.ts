@@ -1,4 +1,4 @@
-import {Globe, ShoppingCart, LayoutDashboard, Sparkles, MonitorCog, Cpu, Wifi, Printer, Palette, Wallet, Users, ClipboardList, Workflow, History, Settings, HardDrive, ShieldCheck, Zap, FileImage, ScanLine} from 'lucide-react';
+import {ChartNoAxesCombined, Globe, ShoppingCart, LayoutDashboard, Sparkles, MonitorCog, Cpu, Wifi, Printer, Palette, Wallet, Users, ClipboardList, Workflow, History, Settings, HardDrive, ShieldCheck, Zap, FileImage, ScanLine} from 'lucide-react';
 export const modules = [
  {id:'inicio',title:'Visão geral',group:'Workspace',icon:LayoutDashboard,desc:'Central de operações'},
  {id:'pdv',title:'PDV · Caixa',group:'Operação',icon:ShoppingCart,desc:'Vendas de balcão e serviços gráficos'},
@@ -10,6 +10,7 @@ export const modules = [
  {id:'studio',title:'Utilitários gráficos',group:'Serviços',icon:Palette,desc:'Preparação de arquivos e produção',tools:['Conversão de arquivos','Cálculo de DPI','Montagem de folha A4','Sangria e dimensões']},
  {id:'digital',title:'Serviços digitais',group:'Serviços',icon:Globe,desc:'Atendimento e serviços pela internet',tools:['Segunda via de boleto','Pesquisa na internet','Cadastro em sites e aplicativos','Auxílio na abertura de conta','Emissão de comprovantes','Agendamentos online']},
  {id:'finance',title:'Central financeira',group:'Operação',icon:Wallet,desc:'Controle financeiro',tools:['Contas a pagar','Contas a receber','Despesas e receitas']},
+ {id:'relatorios',title:'Relatórios gerenciais',group:'Operação',icon:ChartNoAxesCombined,desc:'Indicadores e análise por período'},
  {id:'clientes',title:'Clientes',group:'Operação',icon:Users,desc:'Relacionamento comercial',tools:['Cadastro de clientes']},
  {id:'pedidos',title:'Pedidos e orçamentos',group:'Operação',icon:ClipboardList,desc:'Gestão de produção',tools:['Novo orçamento','Pedidos em andamento']},
  {id:'auto',title:'Automações',group:'Sistema',icon:Workflow,desc:'Rotinas autorizadas',tools:['Agendar manutenção']},
