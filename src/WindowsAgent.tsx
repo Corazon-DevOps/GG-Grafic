@@ -1,6 +1,6 @@
 import {createContext,useContext,useEffect,useState,useRef,type ReactNode} from 'react';
 const base='http://127.0.0.1:17828';
-type Health={version:string,computer:string};
+type Health={version:string,computer:string,repairOpen?:boolean};
 type Agent={health:Health|null,paired:boolean,connect:(key:string)=>Promise<void>,disconnect:()=>void,call:<T>(path:string,method?:'GET'|'POST')=>Promise<T>};
 const Context=createContext<Agent|null>(null);
 export function useAgent(){const c=useContext(Context);if(!c)throw new Error('Agente indisponível');return c}
