@@ -2,7 +2,7 @@ import {ChartNoAxesCombined, Globe, ShoppingCart, LayoutDashboard, Sparkles, Mon
 export const modules = [
  {id:'inicio',title:'Visão geral',group:'Workspace',icon:LayoutDashboard,desc:'Central de operações'},
  {id:'pdv',title:'PDV · Caixa',group:'Operação',icon:ShoppingCart,desc:'Vendas de balcão e serviços gráficos'},
- {id:'ia',title:'Assistente IA',group:'Workspace',icon:Sparkles,desc:'Claude e DeepSeek',tools:['Configuração de provedores','Diagnóstico assistido','Consumo de tokens']},
+ {id:'ia',title:'Assistente IA',group:'Workspace',icon:Sparkles,desc:'Claude via Nexxus Pro',tools:['Diagnóstico assistido','Modelos Claude','Consumo de tokens']},
  {id:'pc',title:'Manutenção do PC',group:'Tecnologia',icon:MonitorCog,desc:'Limpeza e saúde do Windows',tools:['Diagnóstico completo','Limpeza básica','Limpeza profunda','Liberar espaço','Reparar arquivos do sistema']},
  {id:'hardware',title:'Hardware e desempenho',group:'Tecnologia',icon:Cpu,desc:'Monitoramento de recursos',tools:['Processos ativos','Uso de CPU e memória','Otimizar inicialização']},
  {id:'rede',title:'Rede e Wi-Fi',group:'Tecnologia',icon:Wifi,desc:'Conectividade e diagnóstico',tools:['Diagnosticar Wi-Fi','Testar DNS','Analisar latência']},
